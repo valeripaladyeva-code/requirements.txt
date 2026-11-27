@@ -7,8 +7,8 @@ from streamlit_folium import st_folium
 st.title("Планировщик маршрутов по Риму")
 st.write("Подбор достопримечательностей - бюджет и время.")
 
-url = "https://google.com"
-df = pd.read_excel(url)
+url = "https://docs.google.com/spreadsheets/d/1Hly1RmFTCu3oGH26KDKsAQaa8KH5b-hI/export?format=xlsx"
+df = pd.read_excel(url, engine="openpyxl")
 df.columns = df.columns.str.strip()
 
 unvisited = list(range(1, len(df)))
