@@ -38,34 +38,34 @@ max_minutes = max_hours * 60
 m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
 route_coords = []
 
-  if tickets_online:
-     queue_time = row['Очередь_с_билетом']
-  else:
-     queue_time = row['Очередь_без_билета']
-        visit_minutes = row['Время_внутри'] + queue_time
-  if has_disability:
-     price = row['Вход_для_инвалидов']
-  elif tourist_age < row['Возраст_ребенка_до']:
-       price = row['Цена_за_вход_для_детей']
-  elif tourist_age <= row['Возраст_молодежи_до'] and is_eu_citizen:
-       price = row['Цена_для_молодежи']
-  else:
-       price = row['Цена_за_вход']
+    if tickets_online:
+       queue_time = row['Очередь_с_билетом']
+    else:
+       queue_time = row['Очередь_без_билета']
+    visit_minutes = row['Время_внутри'] + queue_time
+    if has_disability:
+       price = row['Вход_для_инвалидов']
+    elif tourist_age < row['Возраст_ребенка_до']:
+         price = row['Цена_за_вход_для_детей']
+    elif tourist_age <= row['Возраст_молодежи_до'] and is_eu_citizen:
+         price = row['Цена_для_молодежи']
+    else:
+         price = row['Цена_за_вход']
 
-  if total_budget + price <= max_budget and total_minutes + visit_minutes <= max_minutes:
-     total_budget += price
-     total_minutes += visit_minutes
-     info = f"{row['Достопримечательность']} | {price} € | ~{visit_minutes} мин"
-     folium.Marker(
-         location=[row['Широта'], row['Долгота']],
-         popup=info,
-         tooltip=row['Достопримечательность']
-     ).add_to(m)
-     route_coords.append([row['Широта'], row['Долгота']])
+    if total_budget + price <= max_budget and total_minutes + visit_minutes <= max_minutes:
+       total_budget += price
+       total_minutes += visit_minutes
+       info = f"{row['Достопримечательность']} | {price} € | ~{visit_minutes} мин"
+       folium.Marker(
+           location=[row['Широта'], row['Долгота']],
+           popup=info,
+           tooltip=row['Достопримечательность']
+       ).add_to(m)
+       route_coords.append([row['Широта'], row['Долгота']])
 
 
-if len(route_coords) > 1:
-    folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
+    if len(route_coords) > 1:
+       folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
 
 col1, col2 = st.columns(2)
 col1.metric("Итоговый бюджет", f"{total_budget} €", f"Лимит: {max_budget} €")
