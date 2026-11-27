@@ -38,6 +38,7 @@ max_minutes = max_hours * 60
 m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
 route_coords = []
 
+for index, row in df.iterrows():
     if tickets_online:
        queue_time = row['Очередь_с_билетом']
     else:
