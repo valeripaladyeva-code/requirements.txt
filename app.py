@@ -41,7 +41,7 @@ route_coords = []
 
 for index, row in df.iterrows():
     if rain_mode and row['Под_крышей'] == 'Нет':
-    continue
+       continue
     if tickets_online:
        queue_time = row['Очередь_с_билетом']
     else:
