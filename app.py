@@ -31,6 +31,7 @@ has_disability = st.sidebar.checkbox("Инвалидность", value=False)
 max_budget = st.sidebar.slider("Максимальный бюджет (€):", min_value=0, max_value=60, value=20)
 max_hours = st.sidebar.slider("Свободное время (ч):", min_value=1.0, max_value=12.0, value=5.0, step=0.5)
 tickets_online = st.sidebar.checkbox("Билеты куплены онлайн", value=True)
+rain_mode = st.sidebar.checkbox("Ожидается дождь 🌧️", value=False)
 
 total_budget = 0
 total_minutes = 0
@@ -39,6 +40,8 @@ m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStre
 route_coords = []
 
 for index, row in df.iterrows():
+    if rain_mode and row['Под_крышей'] == 'Нет':
+    continue
     if tickets_online:
        queue_time = row['Очередь_с_билетом']
     else:
