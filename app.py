@@ -43,18 +43,18 @@ m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStre
 route_coords = []
 
 def get_route_segment(coords1, coords2, mode, start_hour):
+    ors_key = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjY5OTgzMDM0ODFhOTQzYzdiNDBkZmE5MzVkNWUyYzgyIiwiaCI6Im11cm11cjY0In0="
     profile = "foot" if mode == "Пешком" else "driving"
-    lon1, lat1 = coords1[1], coords1[0]
-    lon2, lat2 = coords2[1], coords2[0]
-    base_url = "http://router.project-osrm.org"
-    full_url = f"{base_url}/route/v1/{profile}/{coords1[1]},{coords1[0]};{coords2[1]},{coords2[0]}?overview=full&geometries=geojson"
+    url = f"https://openrouteservice.org{profile}?api_key={ors_key}&start={coords1[1]},{coords1[0]}&end={coords2[1]},{coords2[0]}"
+    
     try:
-        response = requests.get(full_url, timeout=4).json()
-        first_route = response['routes'][0]
-        base_minutes = first_route['duration'] / 60
-        raw_coords = first_route['geometry']['coordinates']
+        response = requests.get(url, timeout=5).json()
+        feature = response['routes'][0]
+        base_minutes = feature['properties']['summary']['duration'] / 60
+        raw_coords = feature['geometry']['coordinates']
         road_points = [[pt[1], pt[0]] for pt in raw_coords]
-    except Exception:
+    except Exception as e:
+        st.warning(f"Маршрут построен по прямой (ошибка API: {e})")
         street_km = geodesic(coords1, coords2).km * 1.3
         speed_kmh = 4.5 if mode == "Пешком" else 18.0
         base_minutes = (street_km / speed_kmh) * 60
