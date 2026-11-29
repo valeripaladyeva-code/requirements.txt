@@ -61,9 +61,9 @@ for index, row in df.iterrows():
     if rain_mode and row['Под_крышей'] == 'Нет':
        continue
     if len(route_coords) > 0:
-    prev_coords = route_coords[-1]
-    curr_coords = [row['Широта'], row['Долгота']]
-    road_minutes = get_travel_time_min(prev_coords, curr_coords, transport_mode, start_hour)
+        prev_coords = route_coords[-1]
+        curr_coords = [row['Широта'], row['Долгота']]
+        road_minutes = get_travel_time_min(prev_coords, curr_coords, transport_mode, start_hour)
     else:
         road_minutes = 0 
     if tickets_online:
