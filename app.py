@@ -46,8 +46,8 @@ def get_route_segment(coords1, coords2, mode, start_hour):
     profile = "foot" if mode == "Пешком" else "driving"
     lon1, lat1 = coords1[1], coords1[0]
     lon2, lat2 = coords2[1], coords2[0]
-    base_url = "http://project-osrm.org"
-    full_url = f"{base_url}{profile}/{coords1[1]},{coords1[0]};{coords2[1]},{coords2[0]}?overview=full&geometries=geojson"
+    base_url = "http://router.project-osrm.org"
+    full_url = f"{base_url}/route/v1/{profile}/{coords1[1]},{coords1[0]};{coords2[1]},{coords2[0]}?overview=full&geometries=geojson"
     try:
         response = requests.get(full_url, timeout=4).json()
         first_route = response['routes'][0]
