@@ -48,11 +48,17 @@ def get_route_segment(coords1, coords2, mode, start_hour):
     lon1, lat1 = coords1[1], coords1[0]
     lon2, lat2 = coords2[1], coords2[0]
     host = "https://api.openrouteservice.org"
-    url = f"{host}/v2/directions/{profile}?api_key={ors_key}&start={lon1},{lat1}&end={lon2},{lat2}"
-    headers = {"Authorization": ors_key}
+    url = f"{host}/v2/directions/{profile}/geojson"
+    headers = {
+        "Authorization": ors_key,
+        "Content-Type": "application/json"
+    }
+    body = {
+        "coordinates": [[lon1, lat1], [lon2, lat2]]
+    }
     
     try:
-        raw_res = requests.get(url, headers=headers, timeout=5)
+        raw_res = requests.post(url, json=body, headers=headers, timeout=5)
         if raw_res.status_code != 200:
             raise ValueError(f"Код {raw_res.status_code}: {raw_res.text}")
             
