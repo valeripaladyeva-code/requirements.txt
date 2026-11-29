@@ -44,12 +44,15 @@ route_coords = []
 
 def get_route_segment(coords1, coords2, mode, start_hour):
     ors_key = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjY5OTgzMDM0ODFhOTQzYzdiNDBkZmE5MzVkNWUyYzgyIiwiaCI6Im11cm11cjY0In0="
-    profile = "foot" if mode == "Пешком" else "driving"
-    url = f"https://openrouteservice.org{profile}?api_key={ors_key}&start={coords1[1]},{coords1[0]}&end={coords2[1]},{coords2[0]}"
+    profile = "foot-walking" if mode == "Пешком" else "driving-car"
+    lon1, lat1 = coords1[1], coords1[0]
+    lon2, lat2 = coords2[1], coords2[0]
+    host = "https://api.openrouteservice.org"
+    url = f"{host}/v2/directions/{profile}?api_key={ors_key}&start={lon1},{lat1}&end={lon2},{lat2}"
     
     try:
         response = requests.get(url, timeout=5).json()
-        feature = response['routes'][0]
+        feature = response['features'][0]
         base_minutes = feature['properties']['summary']['duration'] / 60
         raw_coords = feature['geometry']['coordinates']
         road_points = [[pt[1], pt[0]] for pt in raw_coords]
