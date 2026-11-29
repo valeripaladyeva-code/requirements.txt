@@ -47,7 +47,7 @@ def get_route_segment(coords1, coords2, mode, start_hour):
     profile = "foot-walking" if mode == "Пешком" else "driving-car"
     lon1, lat1 = coords1[1], coords1[0]
     lon2, lat2 = coords2[1], coords2[0]
-    host = "https://api.heigit.org"
+    host = "https://api.heigit.org/openrouteservice"
     url = f"{host}/v2/directions/{profile}/geojson"
     headers = {
         "Authorization": ors_key,
