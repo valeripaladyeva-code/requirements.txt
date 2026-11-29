@@ -44,11 +44,14 @@ route_coords = []
 
 def get_travel_time_min(coords1, coords2, mode, start_hour):
     profile = "foot" if mode == "Пешком" else "driving"
-    url = f"http://project-osrm.org{profile}/{coords1[1]},{coords1[0]};{coords2[1]},{coords2[0]}?overview=false"
-    response = requests.get(url).json()
+    url = (
+        "http://project-osrm.org"
+        f"{profile}/{coords1},{coords1};{coords2},{coords2}?overview=false"
+    )
+        response = requests.get(url).json()
     base_minutes = response['routes'][0]['duration'] / 60
     if mode != "Пешком" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19):
-    traffic_multiplier = 1,4
+        traffic_multiplier = 1.4
     else:
         traffic_multiplier = 1.0
         
