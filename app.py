@@ -44,13 +44,16 @@ route_coords = []
 
 def get_route_segment(coords1, coords2, mode, start_hour):
     profile = "foot" if mode == "Пешком" else "driving"
+    lon1, lat1 = coords1[1], coords1[0]
+    lon2, lat2 = coords2[1], coords2[0]
     base_url = "http://project-osrm.org"
     full_url = f"{base_url}{profile}/{coords1[1]},{coords1[0]};{coords2[1]},{coords2[0]}?overview=full&geometries=geojson"
     try:
-        response = requests.get(full_url, timeout=3).json()
-        route = response['routes'][0]
-        base_minutes = route['duration'] / 60
-        road_points = [[pt[1], pt[0]] for pt in route['geometry']['coordinates']]
+        response = requests.get(full_url, timeout=4).json()
+        first_route = response['routes'][0]
+        base_minutes = first_route['duration'] / 60
+        raw_coords = first_route['geometry']['coordinates']
+        road_points = [[pt[1], pt[0]] for pt in raw_coords]
     except Exception:
         street_km = geodesic(coords1, coords2).km * 1.3
         speed_kmh = 4.5 if mode == "Пешком" else 18.0
@@ -99,7 +102,7 @@ for index, row in df.iterrows():
 
 
     if len(route_coords) > 1:
-       folium.PolyLine(locations=segment_points, color="blue", weight=4, opacity=0.8).add_to(m)
+       folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
 
 col1, col2 = st.columns(2)
 col1.metric("Итоговый бюджет", f"{total_budget} €", f"Лимит: {max_budget} €")
