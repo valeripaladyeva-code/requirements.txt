@@ -43,14 +43,24 @@ m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStre
 route_coords = []
 
 def get_travel_time_min(coords1, coords2, mode, start_hour):
-    street_km = geodesic(coords1, coords2).km * 1.3
-    speed_kmh = 4.5 if mode == "Пешком" else 18.0
-    base_minutes = (street_km / speed_kmh) * 60
+    profile = "foot" if mode == "Пешком" else "driving"
+    base_url = "http://project-osrm.org"
+    full_url = f"{base_url}{profile}/{coords1[1]},{coords1[0]};{coords2[1]},{coords2[0]}?overview=full&geometries=geojson"
+    try:
+        response = requests.get(full_url, timeout=3).json()
+        route = response['routes'][0]
+        base_minutes = route['duration'] / 60
+        road_points = [[pt[1], pt[0]] for pt in route['geometry']['coordinates']]
+    except Exception:
+        street_km = geodesic(coords1, coords2).km * 1.3
+        speed_kmh = 4.5 if mode == "Пешком" else 18.0
+        base_minutes = (street_km / speed_kmh) * 60
+        road_points = [coords1, coords2]
     if mode != "Пешком" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19):
         traffic_multiplier = 1.4
     else:
         traffic_multiplier = 1.0
-    return round(base_minutes * traffic_multiplier)
+    return round(base_minutes * traffic_multiplier), road_points
         
 for index, row in df.iterrows():
     if rain_mode and row['Под_крышей'] == 'Нет':
@@ -61,6 +71,7 @@ for index, row in df.iterrows():
         road_minutes = get_travel_time_min(prev_coords, curr_coords, transport_mode, start_hour)
     else:
         road_minutes = 0 
+        segment_points = []
     if tickets_online:
        queue_time = row['Очередь_с_билетом']
     else:
@@ -88,7 +99,7 @@ for index, row in df.iterrows():
 
 
     if len(route_coords) > 1:
-       folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
+       folium.PolyLine(locations=segment_points, color="blue", weight=4, opacity=0.8).add_to(m)
 
 col1, col2 = st.columns(2)
 col1.metric("Итоговый бюджет", f"{total_budget} €", f"Лимит: {max_budget} €")
