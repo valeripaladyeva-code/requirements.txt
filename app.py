@@ -43,18 +43,13 @@ m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStre
 route_coords = []
 
 def get_travel_time_min(coords1, coords2, mode, start_hour):
-    profile = "foot" if mode == "Пешком" else "driving"
-    url = (
-        "http://project-osrm.org"
-        f"{profile}/{coords1},{coords1};{coords2},{coords2}?overview=false"
-    )
-    response = requests.get(url).json()
-    base_minutes = response['routes'][0]['duration'] / 60
+    street_km = geodesic(coords1, coords2).km * 1.3
+    speed_kmh = 4.5 if mode == "Пешком" else 18.0
+    base_minutes = (street_km / speed_kmh) * 60
     if mode != "Пешком" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19):
         traffic_multiplier = 1.4
     else:
         traffic_multiplier = 1.0
-        
     return round(base_minutes * traffic_multiplier)
         
 for index, row in df.iterrows():
