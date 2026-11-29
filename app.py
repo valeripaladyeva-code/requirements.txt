@@ -49,9 +49,14 @@ def get_route_segment(coords1, coords2, mode, start_hour):
     lon2, lat2 = coords2[1], coords2[0]
     host = "https://api.openrouteservice.org"
     url = f"{host}/v2/directions/{profile}?api_key={ors_key}&start={lon1},{lat1}&end={lon2},{lat2}"
+    headers = {"Authorization": ors_key}
     
     try:
-        response = requests.get(url, timeout=5).json()
+        raw_res = requests.get(url, headers=headers, timeout=5)
+        if raw_res.status_code != 200:
+            raise ValueError(f"Код {raw_res.status_code}: {raw_res.text}")
+            
+        response = raw_res.json()
         feature = response['features'][0]
         base_minutes = feature['properties']['summary']['duration'] / 60
         raw_coords = feature['geometry']['coordinates']
