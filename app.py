@@ -42,7 +42,7 @@ max_minutes = max_hours * 60
 m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
 route_coords = []
 
-def get_travel_time_min(coords1, coords2, mode, start_hour):
+def get_route_segment(coords1, coords2, mode, start_hour):
     profile = "foot" if mode == "Пешком" else "driving"
     base_url = "http://project-osrm.org"
     full_url = f"{base_url}{profile}/{coords1[1]},{coords1[0]};{coords2[1]},{coords2[0]}?overview=full&geometries=geojson"
@@ -68,7 +68,7 @@ for index, row in df.iterrows():
     if len(route_coords) > 0:
         prev_coords = route_coords[-1]
         curr_coords = [row['Широта'], row['Долгота']]
-        road_minutes = get_travel_time_min(prev_coords, curr_coords, transport_mode, start_hour)
+        road_minutes, segment_points = get_route_segment(prev_coords, curr_coords, transport_mode, start_hour)
     else:
         road_minutes = 0 
         segment_points = []
