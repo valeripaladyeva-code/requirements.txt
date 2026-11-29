@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 import folium
+import requests
 from geopy.distance import geodesic
 from streamlit_folium import st_folium
 
@@ -32,6 +33,8 @@ max_budget = st.sidebar.slider("Максимальный бюджет (€):", m
 max_hours = st.sidebar.slider("Свободное время (ч):", min_value=1.0, max_value=12.0, value=5.0, step=0.5)
 tickets_online = st.sidebar.checkbox("Билеты куплены онлайн", value=True)
 rain_mode = st.sidebar.checkbox("Ожидается дождь 🌧️", value=False)
+transport_mode = st.sidebar.radio("Способ передвижения:", ["Пешком", "Общественный транспорт / Авто"])
+start_hour = st.sidebar.slider("Час начала прогулки:", min_value=7, max_value=20, value=10)
 
 total_budget = 0
 total_minutes = 0
@@ -39,9 +42,27 @@ max_minutes = max_hours * 60
 m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
 route_coords = []
 
+def get_travel_time_min(coords1, coords2, mode, start_hour):
+    profile = "foot" if mode == "Пешком" else "driving"
+    url = f"http://project-osrm.org{profile}/{coords1[1]},{coords1[0]};{coords2[1]},{coords2[0]}?overview=false"
+    response = requests.get(url).json()
+    base_minutes = response['routes'][0]['duration'] / 60
+    if mode != "Пешком" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19):
+    traffic_multiplier = 1,4
+    else:
+        traffic_multiplier = 1.0
+        
+    return round(base_minutes * traffic_multiplier)
+        
 for index, row in df.iterrows():
     if rain_mode and row['Под_крышей'] == 'Нет':
        continue
+    if len(route_coords) > 0:
+    prev_coords = route_coords[-1]
+    curr_coords = [row['Широта'], row['Долгота']]
+    road_minutes = get_travel_time_min(prev_coords, curr_coords, transport_mode, start_hour)
+    else:
+        road_minutes = 0 
     if tickets_online:
        queue_time = row['Очередь_с_билетом']
     else:
@@ -56,10 +77,10 @@ for index, row in df.iterrows():
     else:
          price = row['Цена_за_вход']
 
-    if total_budget + price <= max_budget and total_minutes + visit_minutes <= max_minutes:
+    if total_budget + price <= max_budget and total_minutes + visit_minutes + road_minutes <= max_minutes:
        total_budget += price
-       total_minutes += visit_minutes
-       info = f"{row['Достопримечательность']} | {price} € | ~{visit_minutes} мин"
+       total_minutes += visit_minutes + road_minutes
+       info = f"{row['Достопримечательность']} | {price} € | ~{visit_minutes} мин | Дорога: ~{road_minutes} мин" 
        folium.Marker(
            location=[row['Широта'], row['Долгота']],
            popup=info,
