@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import folium
 import requests
+import time
 from geopy.distance import geodesic
 from streamlit_folium import st_folium
 
@@ -42,6 +43,7 @@ max_minutes = max_hours * 60
 m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
 route_coords = []
 
+@st.cache_data
 def get_route_segment(coords1, coords2, mode, start_hour):
     ors_key = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjY5OTgzMDM0ODFhOTQzYzdiNDBkZmE5MzVkNWUyYzgyIiwiaCI6Im11cm11cjY0In0="
     profile = "foot-walking" if mode == "Пешком" else "driving-car"
@@ -59,6 +61,7 @@ def get_route_segment(coords1, coords2, mode, start_hour):
     
     try:
         raw_res = requests.post(url, json=body, headers=headers, timeout=5)
+        time.sleep(1.5)
         if raw_res.status_code != 200:
             raise ValueError(f"Код {raw_res.status_code}: {raw_res.text}")
             
