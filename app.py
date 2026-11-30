@@ -86,8 +86,7 @@ for index, row in df.iterrows():
 @st.cache_data(ttl=3600)
 def fetch_road_geometry(coords_tuple, mode):
     coords_str = ";".join([f"{lon},{lat}" for lat, lon in coords_tuple])
-    mode_path = "routed-foot" if mode == "Пешком" else "routed-car"
-    host = "https://project-osrm.org"
+    host = "https://router.project-osrm.org"
     profile = "foot" if mode == "Пешком" else "driving"
     url = f"{host}/route/v1/{profile}/{coords_str}?overview=full&geometries=geojson"
     res = requests.get(url, headers={"User-Agent": "RomePlannerApp/1.0"}, timeout=6).json()
