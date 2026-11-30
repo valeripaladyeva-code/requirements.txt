@@ -126,8 +126,8 @@ for index, row in df.iterrows():
         try:
             res = requests.get(url, timeout=5).json()
             first_route = next(iter(res.get('routes', [])))
-            raw_line = firsr_route['geometry']['coordinates']
-            real_road = [[lat, lon] for lat, lon in raw_line]
+            raw_line = first_route['geometry']['coordinates']
+            real_road = [[lat, lon] for lon, lat in raw_line]
             folium.PolyLine(locations=real_road, color="blue", weight=4, opacity=0.8).add_to(m)
         except Exception:
             folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
