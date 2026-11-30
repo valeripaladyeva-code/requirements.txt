@@ -83,21 +83,21 @@ for index, row in df.iterrows():
        route_coords.append([row['Широта'], row['Долгота']])
 
 
-    if len(route_coords) > 1:
-        coords_str = ";".join([f"{lon},{lat}" for lat, lon in route_coords])
-        mode_path = "routed-foot" if transport_mode == "Пешком" else "routed-car"
-        host = "https://routing.openstreetmap.de"
-        url = f"{host}/{mode_path}/route/v1/driving/{coords_str}?overview=full&geometries=geojson"
+if len(route_coords) > 1:
+    coords_str = ";".join([f"{lon},{lat}" for lat, lon in route_coords])
+    mode_path = "routed-foot" if transport_mode == "Пешком" else "routed-car"
+    host = "https://routing.openstreetmap.de"
+    url = f"{host}/{mode_path}/route/v1/driving/{coords_str}?overview=full&geometries=geojson"
 
-        try:
-            res = requests.get(url, headers={"User-Agent": "RomePlannerApp/1.0"}, timeout=6).json()
-            first_route = next(iter(res.get('routes', [])))
-            raw_line = first_route['geometry']['coordinates']
-            real_road = [[lat, lon] for lon, lat in raw_line]
-            folium.PolyLine(locations=real_road, color="blue", weight=4, opacity=0.8).add_to(m)
-        except Exception as e:
-            st.caption(f"Режим упрощенной линии ({e})")
-            folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
+    try:
+        res = requests.get(url, headers={"User-Agent": "RomePlannerApp/1.0"}, timeout=6).json()
+        first_route = next(iter(res.get('routes', [])))
+        raw_line = first_route['geometry']['coordinates']
+        real_road = [[lat, lon] for lon, lat in raw_line]
+        folium.PolyLine(locations=real_road, color="blue", weight=4, opacity=0.8).add_to(m)
+    except Exception as e:
+        st.caption(f"Режим упрощенной линии ({e})")
+        folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
 
 col1, col2 = st.columns(2)
 col1.metric("Итоговый бюджет", f"{total_budget} €", f"Лимит: {max_budget} €")
