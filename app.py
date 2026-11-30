@@ -119,15 +119,15 @@ for index, row in df.iterrows():
 
 
     if len(route_coords) > 1:
-        coords_str = ";".join([f"{pt},{pt}" for pt in route_coords])
+        coords_str = ";".join([f"{lon},{lat}" for lat, lon in route_coords])
         profile = "foot" if transport_mode == "Пешком" else "driving"
         url = "http://router.project-osrm.org/route/v1/{profile}/{coords_str}?overview=full&geometries=geojson"
 
         try:
             res = requests.get(url, timeout=5).json()
             first_route = next(iter(res.get('routes', [])))
-            raw_line = res['routes']['geometry']['coordinates']
-            real_road = [[pt, pt] for pt in raw_line]
+            raw_line = firsr_route['geometry']['coordinates']
+            real_road = [[lat, lon] for lat, lon in raw_line]
             folium.PolyLine(locations=real_road, color="blue", weight=4, opacity=0.8).add_to(m)
         except Exception:
             folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
