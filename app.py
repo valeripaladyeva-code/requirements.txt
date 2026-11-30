@@ -119,7 +119,24 @@ for index, row in df.iterrows():
 
 
     if len(route_coords) > 1:
-       folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
+        ors_coords = [[pt[1], pt[0]] for pt in route_coords]
+        profile = "foot-walking" if transport_mode == "Пешком" else "driving-car"
+    
+        url = "https://api.heigit.org/openrouteservice/v2/directions/{profile}/geojson"
+        headers = {"Authorization": "ТВОЙ_КЛЮЧ_ORS", "Content-Type": "application/json"}
+    
+        try:
+            res = requests.post(url, json={"coordinates": ors_coords}, headers=headers, timeout=5)
+            if res.status_code == 200:
+                raw_line = res.json()['features'][0]['geometry']['coordinates']
+                real_road = [[pt[1], pt[0]] for pt in raw_line]
+                folium.PolyLine(locations=real_road, color="blue", weight=4, opacity=0.8).add_to(m)
+            else:
+                st.warning(f"Ответ сервера дорог: {res.status_code} — {res.text}")
+                folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
+        except Exception as e:
+            st.warning(f"Ошибка соединения: {e}")
+            folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
 
 col1, col2 = st.columns(2)
 col1.metric("Итоговый бюджет", f"{total_budget} €", f"Лимит: {max_budget} €")
