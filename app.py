@@ -43,44 +43,7 @@ max_minutes = max_hours * 60
 m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
 route_coords = []
 
-@st.cache_data
-def get_route_segment(coords1, coords2, mode, start_hour):
-    ors_key = "eyJvcmciOiI1YjNjZTM1OTc4NTExMTAwMDFjZjYyNDgiLCJpZCI6IjY5OTgzMDM0ODFhOTQzYzdiNDBkZmE5MzVkNWUyYzgyIiwiaCI6Im11cm11cjY0In0="
-    profile = "foot-walking" if mode == "Пешком" else "driving-car"
-    lon1, lat1 = coords1[1], coords1[0]
-    lon2, lat2 = coords2[1], coords2[0]
-    host = "https://api.heigit.org/openrouteservice"
-    url = f"{host}/v2/directions/{profile}/geojson"
-    headers = {
-        "Authorization": ors_key,
-        "Content-Type": "application/json"
-    }
-    body = {
-        "coordinates": [[lon1, lat1], [lon2, lat2]]
-    }
-    
-    try:
-        raw_res = requests.post(url, json=body, headers=headers, timeout=5)
-        time.sleep(1.5)
-        if raw_res.status_code != 200:
-            raise ValueError(f"Код {raw_res.status_code}: {raw_res.text}")
-            
-        response = raw_res.json()
-        feature = response['features'][0]
-        base_minutes = feature['properties']['summary']['duration'] / 60
-        raw_coords = feature['geometry']['coordinates']
-        road_points = [[pt[1], pt[0]] for pt in raw_coords]
-    except Exception as e:
-        st.warning(f"Маршрут построен по прямой (ошибка API: {e})")
-        street_km = geodesic(coords1, coords2).km * 1.3
-        speed_kmh = 4.5 if mode == "Пешком" else 18.0
-        base_minutes = (street_km / speed_kmh) * 60
-        road_points = [coords1, coords2]
-    if mode != "Пешком" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19):
-        traffic_multiplier = 1.4
-    else:
-        traffic_multiplier = 1.0
-    return round(base_minutes * traffic_multiplier), road_points
+
         
 for index, row in df.iterrows():
     if rain_mode and row['Под_крышей'] == 'Нет':
@@ -88,10 +51,12 @@ for index, row in df.iterrows():
     if len(route_coords) > 0:
         prev_coords = route_coords[-1]
         curr_coords = [row['Широта'], row['Долгота']]
-        road_minutes, segment_points = get_route_segment(prev_coords, curr_coords, transport_mode, start_hour)
+        street_km = geodesic(prev_coords, curr_coords).km * 1.3
+        speed_kmh = 4.5 if transport_mode == "Пешком" else 18.0
+        traffic = 1.4 if (transport_mode != "Пешком" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19)) else 1.0
+        road_minutes = round((street_km / speed_kmh) * 60 * traffic)
     else:
-        road_minutes = 0 
-        segment_points = []
+        road_minutes = 0
     if tickets_online:
        queue_time = row['Очередь_с_билетом']
     else:
@@ -120,16 +85,18 @@ for index, row in df.iterrows():
 
     if len(route_coords) > 1:
         coords_str = ";".join([f"{lon},{lat}" for lat, lon in route_coords])
-        profile = "foot" if transport_mode == "Пешком" else "driving"
-        url = "http://router.project-osrm.org/route/v1/{profile}/{coords_str}?overview=full&geometries=geojson"
+        mode_path = "routed-foot" if transport_mode == "Пешком" else "routed-car"
+        host = "https://routing.openstreetmap.de"
+        url = f"{host}/{mode_path}/route/v1/driving/{coords_str}?overview=full&geometries=geojson"
 
         try:
-            res = requests.get(url, timeout=5).json()
+            res = requests.get(url, headers={"User-Agent": "RomePlannerApp/1.0"}, timeout=6).json()
             first_route = next(iter(res.get('routes', [])))
             raw_line = first_route['geometry']['coordinates']
             real_road = [[lat, lon] for lon, lat in raw_line]
             folium.PolyLine(locations=real_road, color="blue", weight=4, opacity=0.8).add_to(m)
-        except Exception:
+        except Exception as e:
+            st.caption(f"Режим упрощенной линии ({e})")
             folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
 
 col1, col2 = st.columns(2)
