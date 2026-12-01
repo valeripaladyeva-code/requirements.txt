@@ -1,15 +1,20 @@
 **🇮🇹 Rome Smart Itinerary Planner**
 
+
+I am a prospective student for a Bachelor's degree in Economics, 
+and I find such project really helpful for those who want to explore Italy in the most logical and vivid way.
+
+
 An interactive, constraint-based travel route generator for Rome, Italy. Unlike traditional travel platforms, 
 this app eliminates biased star ratings and subjective user reviews—building personalized itineraries strictly 
 around hard facts, real-time costs, and time optimization.
-I am a prospective student for a Bachelor's degree in Economics, 
-and I find such project really helpful for those who want to explore Italy in the most logical and vivid way.
+
 
 **🔗 Live Demo:** [Open Interactive Web App](https://requirementstxt-qggtntn5drs4hyzcfpzaaa.streamlit.app/)
 
 
 **Core Concept & Value Proposition**
+
 Tourists and students often overspend or waste hours in queues due to hidden ticket rules and unoptimized routes. 
 This planner сan help to solve these problems saving your budget and time.
 * Zero Subjective Bias: No reviews or ratings—only verified ticket prices, opening logic, queue estimates, and indoor/outdoor status.
