@@ -6,8 +6,8 @@ import time
 from geopy.distance import geodesic
 from streamlit_folium import st_folium
 
-st.title("Планировщик маршрутов по Риму")
-st.write("Подбор достопримечательностей - бюджет и время.")
+st.title("Rome Smart Itinerary Planner")
+st.write("Fact-based route optimization — zero biased reviews, just real budgets, queues, and timing")
 
 url = "https://docs.google.com/spreadsheets/d/1Hly1RmFTCu3oGH26KDKsAQaa8KH5b-hI/export?format=xlsx"
 df = pd.read_excel(url, engine="openpyxl")
@@ -27,15 +27,15 @@ df = df.loc[route_order].reset_index(drop=True)
 
 
 st.sidebar.header("Параметры туриста")
-tourist_age = st.sidebar.slider("Возраст:", min_value=1, max_value=90, value=20)
-is_eu_citizen = st.sidebar.checkbox("Гражданин ЕС", value=True)
-has_disability = st.sidebar.checkbox("Инвалидность", value=False)
-max_budget = st.sidebar.slider("Максимальный бюджет (€):", min_value=0, max_value=60, value=20)
-max_hours = st.sidebar.slider("Свободное время (ч):", min_value=1.0, max_value=12.0, value=5.0, step=0.5)
-tickets_online = st.sidebar.checkbox("Билеты куплены онлайн", value=True)
-rain_mode = st.sidebar.checkbox("Ожидается дождь 🌧️", value=False)
-transport_mode = st.sidebar.radio("Способ передвижения:", ["Пешком", "Общественный транспорт / Авто"])
-start_hour = st.sidebar.slider("Час начала прогулки:", min_value=7, max_value=20, value=10)
+tourist_age = st.sidebar.slider("Age:", min_value=1, max_value=90, value=20)
+is_eu_citizen = st.sidebar.checkbox("EU sitizen", value=True)
+has_disability = st.sidebar.checkbox("Disability / Accessibility Access", value=False)
+max_budget = st.sidebar.slider("Max Budget (€):", min_value=0, max_value=60, value=20)
+max_hours = st.sidebar.slider("Avialable time (hrs):", min_value=1.0, max_value=12.0, value=5.0, step=0.5)
+tickets_online = st.sidebar.checkbox("Tickets Booked Online", value=True)
+rain_mode = st.sidebar.checkbox("Rainy Weather 🌧️", value=False)
+transport_mode = st.sidebar.radio("Transport Mode:", ["Walking", "Public Transit / Car"])
+start_hour = st.sidebar.slider("Start Hour:", min_value=7, max_value=20, value=10)
 
 total_budget = 0
 total_minutes = 0
@@ -52,8 +52,8 @@ for index, row in df.iterrows():
         prev_coords = route_coords[-1]
         curr_coords = [row['Широта'], row['Долгота']]
         street_km = geodesic(prev_coords, curr_coords).km * 1.3
-        speed_kmh = 4.5 if transport_mode == "Пешком" else 18.0
-        traffic = 1.4 if (transport_mode != "Пешком" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19)) else 1.0
+        speed_kmh = 4.5 if transport_mode == "Walking" else 18.0
+        traffic = 1.4 if (transport_mode != "Walking" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19)) else 1.0
         road_minutes = round((street_km / speed_kmh) * 60 * traffic)
     else:
         road_minutes = 0
@@ -74,7 +74,7 @@ for index, row in df.iterrows():
     if total_budget + price <= max_budget and total_minutes + visit_minutes + road_minutes <= max_minutes:
        total_budget += price
        total_minutes += visit_minutes + road_minutes
-       info = f"{row['Достопримечательность']} | {price} € | ~{visit_minutes} мин | Дорога: ~{road_minutes} мин" 
+       info = f"{row['Достопримечательность']} | {price} € | Visit: ~{visit_minutes} min | Transit: ~{road_minutes} min" 
        folium.Marker(
            location=[row['Широта'], row['Долгота']],
            popup=info,
@@ -101,7 +101,7 @@ if len(route_coords) > 1:
         folium.PolyLine(locations=route_coords, color="blue", weight=4, opacity=0.8).add_to(m)
 
 col1, col2 = st.columns(2)
-col1.metric("Итоговый бюджет", f"{total_budget} €", f"Лимит: {max_budget} €")
-col2.metric("Затраченное время", f"{total_minutes / 60:.1f} ч", f"Лимит: {max_hours} ч")
+col1.metric("Total budget", f"{total_budget} €", f"Limit: {max_budget} €")
+col2.metric("Total time", f"{total_minutes / 60:.1f} ч", f"Limit: {max_hours} hrs")
 
 st_folium(m, width=700, height=500)
