@@ -28,7 +28,7 @@ df = df.loc[route_order].reset_index(drop=True)
 
 st.sidebar.header("Параметры туриста")
 tourist_age = st.sidebar.slider("Age:", min_value=1, max_value=90, value=20)
-is_eu_citizen = st.sidebar.checkbox("EU sitizen", value=True)
+is_eu_citizen = st.sidebar.checkbox("EU citizen", value=True)
 has_disability = st.sidebar.checkbox("Disability / Accessibility Access", value=False)
 max_budget = st.sidebar.slider("Max Budget (€):", min_value=0, max_value=60, value=20)
 max_hours = st.sidebar.slider("Avialable time (hrs):", min_value=1.0, max_value=12.0, value=5.0, step=0.5)
