@@ -42,6 +42,7 @@ total_minutes = 0
 max_minutes = max_hours * 60
 m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
 route_coords = []
+itinerary_steps = []
 
 
         
@@ -74,7 +75,13 @@ for index, row in df.iterrows():
     if total_budget + price <= max_budget and total_minutes + visit_minutes + road_minutes <= max_minutes:
        total_budget += price
        total_minutes += visit_minutes + road_minutes
-       info = f"{row['Достопримечательность']} | {price} € | Visit: ~{visit_minutes} min | Transit: ~{road_minutes} min" 
+       stop_info = row['Остановка']
+       info = f"{row['Достопримечательность']} | {price} € | Visit: ~{visit_minutes} min | Transit: ~{road_minutes} min | 🚏 {stop_info}" 
+       step_num = len(itinerary_steps) + 1
+       itinerary_steps.append(
+           f"**{step_num}. {row['Достопримечательность']}** — Entry: **{price} €** | "
+           f"Visit: ~{visit_minutes} min | Transit: ~{road_minutes} min | 🚏 *{stop_info}*"
+       )
        folium.Marker(
            location=[row['Широта'], row['Долгота']],
            popup=info,
@@ -105,3 +112,9 @@ col1.metric("Total budget", f"{total_budget} €", f"Limit: {max_budget} €")
 col2.metric("Total time", f"{total_minutes / 60:.1f} ч", f"Limit: {max_hours} hrs")
 
 st_folium(m, width=700, height=500)
+st.subheader("📋 Step-by-Step Itinerary")
+if len(itinerary_steps) > 0:
+    for step in itinerary_steps:
+        st.markdown(step)
+else:
+    st.info("No attractions fit your current budget and time limits. Try increasing them on the sidebar!")
