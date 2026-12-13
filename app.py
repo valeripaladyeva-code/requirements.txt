@@ -27,6 +27,12 @@ df = df.loc[route_order].reset_index(drop=True)
 
 
 st.sidebar.header("Параметры туриста")
+available_categories = df['Категория'].dropna().unique().tolist()
+selected_categories = st.sidebar.multiselect(
+    "Categories:",
+    options=available_categories,
+    default=available_categories
+)
 tourist_age = st.sidebar.slider("Age:", min_value=1, max_value=90, value=20)
 is_eu_citizen = st.sidebar.checkbox("EU citizen", value=True)
 has_disability = st.sidebar.checkbox("Disability / Accessibility Access", value=False)
@@ -48,6 +54,8 @@ itinerary_steps = []
         
 for index, row in df.iterrows():
     if rain_mode and row['Под_крышей'] == 'Нет':
+       continue
+    if row['Категория'] not in selected_categories:
        continue
     if len(route_coords) > 0:
         prev_coords = route_coords[-1]
