@@ -116,5 +116,18 @@ st.subheader("📋 Step-by-Step Itinerary")
 if len(itinerary_steps) > 0:
     for step in itinerary_steps:
         st.markdown(step)
+    clean_steps = [s.replace("**", "").replace("*", "") for s in itinerary_steps]
+    itinerary_text = (
+        f"ROME SMART ITINERARY\n"
+        f"Total Budget: {total_budget} EUR (Limit: {max_budget} EUR)\n"
+        f"Total Time: {total_minutes / 60:.1f} hrs (Limit: {max_hours} hrs)\n"
+        f"{'-'*40}\n" + "\n\n".join(clean_steps)
+    )
+    st.download_button(
+        label="📥 Download Itinerary (.txt)",
+        data=itinerary_text,
+        file_name="rome_itinerary.txt",
+        mime="text/plain"
+    )
 else:
     st.info("No attractions fit your current budget and time limits. Try increasing them on the sidebar!")
