@@ -132,13 +132,16 @@ for item in ordered_places:
 @st.cache_data(ttl=3600)
 def fetch_road_geometry(coords_tuple, mode):
     coords_str = ";".join([f"{lon},{lat}" for lat, lon in coords_tuple])
-    host = "https://router.project-osrm.org"
-    profile = "foot" if mode == "Walking" else "driving"
-    url = f"{host}/route/v1/{profile}/{coords_str}?overview=full&geometries=geojson"
+    if mode == "Walking":  
+        host = "https://routing.openstreetmap.de/routed-foot"
+        url = f"{host}/route/v1/driving/{coords_str}?overview=full&geometries=geojson"
+    else:
+        host = "https://" + "router." + "project-osrm.org"
+        url = f"{host}/route/v1/driving/{coords_str}?overview=full&geometries=geojson" 
+        
     res = requests.get(url, headers={"User-Agent": "RomePlannerApp/1.0"}, timeout=6).json()
     first_route = next(iter(res.get('routes', [])))
     return [[lat, lon] for lon, lat in first_route['geometry']['coordinates']]
-
 if len(route_coords) > 1:
     try:
         real_road = fetch_road_geometry(tuple(map(tuple, route_coords)), transport_mode)
