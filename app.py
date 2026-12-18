@@ -49,7 +49,7 @@ max_minutes = max_hours * 60
 m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
 route_coords = []
 itinerary_steps = []
-
+selected_places = []
 
         
 for index, row in df.iterrows():
@@ -83,26 +83,57 @@ for index, row in df.iterrows():
     if total_budget + price <= max_budget and total_minutes + visit_minutes + road_minutes <= max_minutes:
        total_budget += price
        total_minutes += visit_minutes + road_minutes
-       stop_info = row['Остановка']
-       info = f"{row['Достопримечательность']} | {price} € | Visit: ~{visit_minutes} min | Transit: ~{road_minutes} min | 🚏 {stop_info}" 
-       step_num = len(itinerary_steps) + 1
-       itinerary_steps.append(
-           f"**{step_num}. {row['Достопримечательность']}** — Entry: **{price} €** | "
-           f"Visit: ~{visit_minutes} min | Transit: ~{road_minutes} min | 🚏 *{stop_info}*"
-       )
-       folium.Marker(
-           location=[row['Широта'], row['Долгота']],
-           popup=info,
-           tooltip=row['Достопримечательность']
-       ).add_to(m)
-       route_coords.append([row['Широта'], row['Долгота']])
+       selected_places.append({
+           'row': row,
+           'price': price,
+           'visit_minutes': visit_minutes
+       })      
 
+ordered_places = []
+if len(selected_places) > 0:
+    remaining = selected_places.copy()
+    current = remaining.pop(0)
+    ordered_places.append(current)
+    
+    while len(remaining) > 0:
+        curr_coords = [current['row']['Широта'], current['row']['Долгота']]
+        nearest_idx = min(
+            range(len(remaining)),
+            key=lambda i: geodesic(curr_coords, [remaining[i]['row']['Широта'], remaining[i]['row']['Долгота']]).km
+        )
+        current = remaining.pop(nearest_idx)  
+        ordered_places.append(current) 
+
+for item in ordered_places:
+    row = item['row']
+    price = item['price']
+    visit_minutes = item['visit_minutes']
+    curr_coords = [row['Широта'], row['Долгота']]
+    
+    if len(route_coords) > 0:
+        street_km = geodesic(route_coords[-1], curr_coords).km * 1.3
+        speed_kmh = 4.5 if transport_mode == "Walking" else 18.0
+        traffic = 1.4 if (transport_mode != "Walking" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19)) else 1.0
+        road_minutes = round((street_km / speed_kmh) * 60 * traffic)
+    else:
+        road_minutes = 0
+        
+    route_coords.append(curr_coords)
+    stop_info = row['Остановка']
+    info = f"{row['Достопримечательность']} | {price} € | Visit: ~{visit_minutes} min | 🚏 {stop_info}"
+    folium.Marker(location=curr_coords, popup=info, tooltip=row['Достопримечательность']).add_to(m)
+    
+    step_num = len(itinerary_steps) + 1
+    itinerary_steps.append(
+        f"**{step_num}. {row['Достопримечательность']}** — Entry: **{price} €** | "
+        f"Visit: ~{visit_minutes} min | Transit: ~{road_minutes} min | 🚏 *{stop_info}*"
+    )
 
 @st.cache_data(ttl=3600)
 def fetch_road_geometry(coords_tuple, mode):
     coords_str = ";".join([f"{lon},{lat}" for lat, lon in coords_tuple])
     host = "https://router.project-osrm.org"
-    profile = "foot" if mode == "Пешком" else "driving"
+    profile = "foot" if mode == "Walking" else "driving"
     url = f"{host}/route/v1/{profile}/{coords_str}?overview=full&geometries=geojson"
     res = requests.get(url, headers={"User-Agent": "RomePlannerApp/1.0"}, timeout=6).json()
     first_route = next(iter(res.get('routes', [])))
