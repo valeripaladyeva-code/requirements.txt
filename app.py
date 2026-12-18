@@ -26,18 +26,18 @@ while unvisited:
 df = df.loc[route_order].reset_index(drop=True)
 
 
-st.sidebar.header("Параметры туриста")
-available_categories = df['Категория'].dropna().unique().tolist()
-selected_categories = st.sidebar.multiselect(
-    "Categories:",
-    options=available_categories,
-    default=available_categories
-)
-tourist_age = st.sidebar.slider("Age:", min_value=1, max_value=90, value=20)
-is_eu_citizen = st.sidebar.checkbox("EU citizen", value=True)
-has_disability = st.sidebar.checkbox("Disability / Accessibility Access", value=False)
-max_budget = st.sidebar.slider("Max Budget (€):", min_value=0, max_value=60, value=20)
-max_hours = st.sidebar.slider("Avialable time (hrs):", min_value=1.0, max_value=12.0, value=5.0, step=0.5)
+st.sidebar.header("Traveler Group & Constraints")
+num_travelers = st.sidebar.number_input("Number of Travelers:", min_value=1, max_value=10, value=1, step=1)
+
+travelers = []
+for i in range(int(num_travelers)):
+    with st.sidebar.expander(f"Traveler {i + 1}", expanded=(i == 0)):
+        t_age = st.slider("Age:", min_value=1, max_value=90, value=20, key=f"age_{i}")
+        t_eu = st.checkbox("EU Citizen", value=True, key=f"eu_{i}")
+        t_dis = st.checkbox("Disability / Accessibility Access", value=False, key=f"dis_{i}")
+        travelers.append({"age": t_age, "eu": t_eu, "dis": t_dis})
+max_budget = st.sidebar.slider("Max Budget (€):", min_value=0, max_value=1000, value=20)
+max_hours = st.sidebar.slider("Available time (hrs):", min_value=1.0, max_value=12.0, value=5.0, step=0.5)
 tickets_online = st.sidebar.checkbox("Tickets Booked Online", value=True)
 rain_mode = st.sidebar.checkbox("Rainy Weather 🌧️", value=False)
 transport_mode = st.sidebar.radio("Transport Mode:", ["Walking", "Public Transit / Car"])
@@ -70,15 +70,23 @@ for index, row in df.iterrows():
        queue_time = row['Очередь_с_билетом']
     else:
        queue_time = row['Очередь_без_билета']
-    visit_minutes = row['Время_внутри'] + queue_time
-    if has_disability:
-       price = row['Вход_для_инвалидов']
-    elif tourist_age < row['Возраст_ребенка_до']:
-         price = row['Цена_за_вход_для_детей']
-    elif tourist_age <= row['Возраст_молодежи_до'] and is_eu_citizen:
-         price = row['Цена_для_молодежи']
-    else:
-         price = row['Цена_за_вход']
+       visit_minutes = row['Время_внутри'] + queue_time
+    price = 0
+    for person in travelers:
+        p_age = person["age"]
+        p_eu = person["eu"]
+        p_dis = person["dis"]
+
+        if p_dis:
+            person_price = row['Вход_для_инвалидов']
+        elif p_age <= row['Возраст_ребенка_до']:
+            person_price = row['Цена_за_вход_для_детей']
+        elif p_eu and p_age <= row['Возраст_молодежи_до'] and p_eu:
+            person_price = row['Цена_для_молодежи']
+        else:
+            person_price = row['Цена_за_вход']
+
+        price += person_price
 
     if total_budget + price <= max_budget and total_minutes + visit_minutes + road_minutes <= max_minutes:
        total_budget += price
@@ -126,7 +134,7 @@ for item in ordered_places:
     
     step_num = len(itinerary_steps) + 1
     itinerary_steps.append(
-        f"**{step_num}. {row['Достопримечательность']}** — Entry: **{price} €** | "
+        f"**{step_num}. {row['Достопримечательность']}** — Group entry: **{price} €** | "
         f"Visit: ~{visit_minutes} min | Transit: ~{road_minutes} min | 🚏 *{stop_info}*"
     )
 
