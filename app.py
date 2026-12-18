@@ -53,7 +53,7 @@ selected_places = []
 
         
 for index, row in df.iterrows():
-    if rain_mode and row['Под_крышей'] == 'Нет':
+    if rain_mode and row['Под_крышей'] == 'no':
        continue
     if row['Категория'] not in selected_categories:
        continue
