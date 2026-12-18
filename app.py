@@ -92,7 +92,16 @@ for index, row in df.iterrows():
             person_price = row['Цена_за_вход']
 
         price += person_price
-
+    queue_time = row['Очередь_с_билетом'] if tickets_online else row['Очередь_без_билета']
+    visit_minutes = row['Время_внутри'] + queue_time
+    if len(selected_places) > 0:
+        prev_row = selected_places[-1]['row']
+        street_km = geodesic([prev_row['Широта'], prev_row['Долгота']], [row['Широта'], row['Долгота']]).km * 1.3
+        speed_kmh = 4.5 if transport_mode == "Walking" else 18.0
+        traffic = 1.4 if (transport_mode != "Walking" and (8 <= start_hour <= 10 or 17 <= start_hour <= 19)) else 1.0
+        road_minutes = round((street_km / speed_kmh) * 60 * traffic)
+    else:
+        road_minutes = 0
     if total_budget + price <= max_budget and total_minutes + visit_minutes + road_minutes <= max_minutes:
        total_budget += price
        total_minutes += visit_minutes + road_minutes
