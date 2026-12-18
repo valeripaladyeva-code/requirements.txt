@@ -92,7 +92,8 @@ for index, row in df.iterrows():
 ordered_places = []
 if len(selected_places) > 0:
     remaining = selected_places.copy()
-    current = remaining.pop(0)
+    start_idx = min(range(len(remaining)), key=lambda i: remaining[i]['row']['Долгота'])
+    current = remaining.pop(start_idx)
     ordered_places.append(current)
     
     while len(remaining) > 0:
