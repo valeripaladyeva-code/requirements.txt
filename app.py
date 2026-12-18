@@ -24,7 +24,12 @@ while unvisited:
     route_order.append(nearest_idx)
     unvisited.remove(nearest_idx)
 df = df.loc[route_order].reset_index(drop=True)
-
+available_categories = df['Категория'].dropna().unique().tolist()
+selected_categories = st.sidebar.multiselect(
+    "Categories:",
+    options=available_categories,
+    default=available_categories
+)
 
 st.sidebar.header("Traveler Group & Constraints")
 num_travelers = st.sidebar.number_input("Number of Travelers:", min_value=1, max_value=10, value=1, step=1)
