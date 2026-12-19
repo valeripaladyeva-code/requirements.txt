@@ -43,7 +43,6 @@ for i in range(int(num_travelers)):
         t_dis = st.checkbox("Disability / Accessibility Access", value=False, key=f"dis_{i}")
         travelers.append({"age": t_age, "eu": t_eu, "dis": t_dis})
 max_budget = st.sidebar.slider("Max Budget (€):", min_value=0, max_value=1000, value=20)
-max_hours = st.sidebar.slider("Available time (hrs):", min_value=1.0, max_value=12.0, value=5.0, step=0.5)
 tickets_online = st.sidebar.checkbox("Tickets Booked Online", value=True)
 rain_mode = st.sidebar.checkbox("Rainy Weather 🌧️", value=False)
 transport_mode = st.sidebar.radio("Transport Mode:", ["Walking", "Public Transit / Car"])
@@ -57,7 +56,17 @@ if end_date < start_date:
 else:
     num_days = min((end_date - start_date).days + 1, 7)  
     st.sidebar.caption(f"Trip duration: **{num_days} day(s)**")
-
+daily_hours = []
+with st.sidebar.expander("⏱️ Hours per Day", expanded=True):
+    for d in range(num_days):
+        curr_d = start_date + datetime.timedelta(days=d)
+        h = st.slider(
+            f"Day {d + 1} ({curr_d.strftime('%a, %d %b')}):",
+            min_value=1.0, max_value=12.0, value=6.0, step=0.5,
+            key=f"hours_day_{d}"
+        )
+        daily_hours.append(h)
+        
 @st.cache_data(ttl=3600)
 def fetch_road_geometry(coords_tuple, mode):
     coords_str = ";".join([f"{lon},{lat}" for lat, lon in coords_tuple])
@@ -87,7 +96,11 @@ for day_idx, tab in enumerate(tabs):
     with tab:
         total_budget = 0
         total_minutes = 0
-        max_minutes = max_hours * 60
+        day_max_hours = daily_hours[day_idx]
+        max_minutes = day_max_hours * 60
+        remaining_days = num_days - day_idx
+        unvisited_count = len(df) - len(visited_places)
+        max_places_today = max(1, (unvisited_count + remaining_days - 1) // remaining_days)
         m = folium.Map(location=[41.8902, 12.4922], zoom_start=12, tiles="Esri.WorldStreetMap")
         route_coords = []
         itinerary_steps = []
@@ -134,7 +147,11 @@ for day_idx, tab in enumerate(tabs):
             else:
                 road_minutes = 0
 
-            if total_budget + price <= max_budget and total_minutes + visit_minutes + road_minutes <= max_minutes:
+            if (
+                total_budget + price <= max_budget
+                and total_minutes + visit_minutes + road_minutes <= max_minutes
+                and len(selected_places) < max_places_today
+            ):
                 total_budget += price
                 total_minutes += visit_minutes + road_minutes
                 selected_places.append({
@@ -143,13 +160,14 @@ for day_idx, tab in enumerate(tabs):
                     'visit_minutes': visit_minutes
                 })
                 visited_places.add(place_name)
-
         ordered_places = []
         if len(selected_places) > 0:
             remaining = selected_places.copy()
             start_idx = min(range(len(remaining)), key=lambda i: remaining[i]['row']['Долгота'])
             current = remaining.pop(start_idx)
             ordered_places.append(current)
+
+        
 
             while len(remaining) > 0:
                 curr_coords = [current['row']['Широта'], current['row']['Долгота']]
@@ -194,7 +212,7 @@ for day_idx, tab in enumerate(tabs):
 
         col1, col2 = st.columns(2)
         col1.metric("Day Budget", f"{total_budget} €", f"Limit: {max_budget} €")
-        col2.metric("Day Time", f"{total_minutes / 60:.1f} hrs", f"Limit: {max_hours} hrs")
+        col2.metric("Day Time", f"{total_minutes / 60:.1f} hrs", f"Limit: {day_max_hours} hrs")
 
         st_folium(m, width=700, height=500, key=f"map_day_{day_idx}")
         st.subheader(f"📋 Itinerary for {current_date.strftime('%A, %d %B')}")
