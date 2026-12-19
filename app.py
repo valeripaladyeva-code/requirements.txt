@@ -47,6 +47,9 @@ tickets_online = st.sidebar.checkbox("Tickets Booked Online", value=True)
 rain_mode = st.sidebar.checkbox("Rainy Weather 🌧️", value=False)
 transport_mode = st.sidebar.radio("Transport Mode:", ["Walking", "Public Transit / Car"])
 start_hour = st.sidebar.slider("Start Hour:", min_value=7, max_value=20, value=10)
+visit_date = st.sidebar.date_input("Visit Date:")
+day_of_week = visit_date.strftime("%a")  
+st.sidebar.caption(f"Selected day: **{day_of_week}**")
 
 total_budget = 0
 total_minutes = 0
@@ -62,6 +65,9 @@ for index, row in df.iterrows():
        continue
     if row['Категория'] not in selected_categories:
        continue
+    closed_days = str(row['Выходной']).strip()
+    if day_of_week in closed_days:  
+        continue    
     if len(route_coords) > 0:
         prev_coords = route_coords[-1]
         curr_coords = [row['Широта'], row['Долгота']]
